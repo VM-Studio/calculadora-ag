@@ -64,8 +64,16 @@ export function estaEnSemestre(anio: number, mes: number, s: Semestre): boolean 
 
 /** Redondeo a 2 decimales, sólo para el resultado final. Evita errores de coma flotante (1.005 → 1.01). */
 export function redondear2(n: number): number {
-  const r = Math.round(Number(`${n}e2`))
+  // Primero se limpia el "ruido" de coma flotante de las sumas (1209126.5699999998 → 1209126.57),
+  // que no es un redondeo del valor sino un artefacto binario; después se redondea a 2 decimales.
+  const limpio = Number(n.toPrecision(12))
+  const r = Math.round(Number(`${limpio}e2`))
   return Number(`${r}e-2`)
+}
+
+/** Quita el error de representación binaria de una suma (no es un redondeo del monto). */
+function sinRuido(n: number): number {
+  return Number(n.toPrecision(15))
 }
 
 /** Agrupa los pagos por mes. El monto del mes es la suma de sus quincenas (o la única que haya). */
@@ -81,7 +89,10 @@ export function agruparPorMes(pagos: PagoSAC[]): MesAgrupado[] {
     if (p.quincena === 1) m.q1 = (m.q1 ?? 0) + p.monto
     else if (p.quincena === 2) m.q2 = (m.q2 ?? 0) + p.monto
     else m.mensual = (m.mensual ?? 0) + p.monto
-    m.total += p.monto
+    m.total = sinRuido(m.total + p.monto)
+    if (m.q1 !== null) m.q1 = sinRuido(m.q1)
+    if (m.q2 !== null) m.q2 = sinRuido(m.q2)
+    if (m.mensual !== null) m.mensual = sinRuido(m.mensual)
   }
   return [...mapa.values()].sort((a, b) => a.anio - b.anio || a.mes - b.mes)
 }

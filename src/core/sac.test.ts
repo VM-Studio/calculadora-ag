@@ -85,6 +85,10 @@ describe('calcularSAC – otros', () => {
   it('redondea sólo al final', () => {
     expect(redondear2(1.005)).toBe(1.01)
     expect(redondear2(9166.666666)).toBe(9166.67)
+    // Suma de quincenas con centavos: 604.563,285 debe redondear a ,29 aunque la suma binaria dé ,2849999…
+    const meses = agruparPorMes([q(5, 1, 604563.28), q(5, 2, 604563.29)])
+    expect(meses[0].total).toBe(1209126.57)
+    expect(calcularSAC({ pagos: [q(5, 1, 604563.28), q(5, 2, 604563.29)], ingreso: 'antes-del-semestre', semestre: S1_2027 }).sac).toBe(604563.29)
     // 100.000 / 360 × 7 = 1944.444… → 1944.44
     expect(calcularSAC({ pagos: [q(6, 1, 100000)], ingreso: f(24, 6, 2027), semestre: S1_2027 }).sac).toBe(1944.44)
   })
